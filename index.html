@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fencing Reflex</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand"><span class="logo">&#9876;</span><h1>FENCING <em>REFLEX</em></h1></div>
+    <div class="level-badge">
+      <span id="levelLabel">LEVEL 1</span>
+      <span id="levelName">Beginner's Duel</span>
+      <span id="levelDiff" class="diff">Easy</span>
+    </div>
+    <div class="btns">
+      <button id="pauseBtn" class="btn small">Pause (Esc)</button>
+      <button id="restartBtn" class="btn small">Restart</button>
+      <button id="muteBtn" class="btn small">Sound: On</button>
+    </div>
+  </header>
+
+  <section class="scoreboard">
+    <div class="fighter left">
+      <div class="fname">YOU</div>
+      <div class="barlabel">HEALTH</div>
+      <div class="bar hp"><i id="pHp"></i></div>
+      <div class="barlabel">STAMINA</div>
+      <div class="bar st"><i id="pSt"></i></div>
+    </div>
+
+    <div class="center-score">
+      <div class="score-box you"><span id="pScore">0</span></div>
+      <div class="timer-box">
+        <div id="timer">2:00</div>
+        <div class="target">TARGET <b id="target">60</b></div>
+        <div class="progress"><i id="prog"></i></div>
+      </div>
+      <div class="score-box opp"><span id="oScore">0</span></div>
+    </div>
+
+    <div class="fighter right">
+      <div class="fname">OPPONENT</div>
+      <div class="barlabel">HEALTH</div>
+      <div class="bar hp opp"><i id="oHp"></i></div>
+      <div class="barlabel">&nbsp;</div>
+      <div class="bar ghost"></div>
+    </div>
+  </section>
+
+  <div class="stage">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <div id="overlay">
+      <!-- MAIN MENU -->
+      <div id="screen-menu" class="screen">
+        <div class="panel">
+          <div class="kicker">SPORTS &bull; REFLEX DUEL</div>
+          <h2 class="title">FENCING REFLEX</h2>
+          <p class="lead">Read the glowing blade, block the right line, then punish the opening.</p>
+          <button id="btnStart" class="btn primary big">Start Game</button>
+          <div class="lvl-select">
+            <button class="btn lvl-btn" data-level="0">Level 1<small>Beginner's Duel</small></button>
+            <button class="btn lvl-btn" data-level="1">Level 2<small>Tactical Duel</small></button>
+            <button class="btn lvl-btn" data-level="2">Level 3<small>Championship Duel</small></button>
+          </div>
+          <p class="fine">Levels unlock as you win. Best total score: <b id="bestScore">0</b></p>
+          <p class="fine">Press <kbd>Enter</kbd> to start</p>
+        </div>
+      </div>
+
+      <!-- LEVEL INTRO -->
+      <div id="screen-intro" class="screen hidden">
+        <div class="panel">
+          <div class="kicker" id="introLevel">LEVEL 1</div>
+          <h2 class="title" id="introName">Beginner's Duel</h2>
+          <div class="chips">
+            <span class="chip" id="introDiff">Easy</span>
+            <span class="chip" id="introArena">Training Hall</span>
+            <span class="chip">Target <b id="introTarget">60</b></span>
+            <span class="chip">Time <b id="introTime">2:00</b></span>
+          </div>
+          <ul id="introList" class="brief"></ul>
+          <button id="btnBegin" class="btn primary big">Begin Duel</button>
+          <p class="fine">Press <kbd>Enter</kbd> to begin</p>
+        </div>
+      </div>
+
+      <!-- LEVEL COMPLETE -->
+      <div id="screen-complete" class="screen hidden">
+        <div class="panel">
+          <div class="kicker">LEVEL COMPLETE</div>
+          <h2 class="title" id="cTitle">Well fenced!</h2>
+          <table class="stats">
+            <tr><td>Match score</td><td id="cLevelScore">0</td></tr>
+            <tr><td>Time bonus</td><td id="cTimeBonus">0</td></tr>
+            <tr><td>Health bonus</td><td id="cHealthBonus">0</td></tr>
+            <tr><td>Blocks / perfect parries</td><td id="cBlocks">0 / 0</td></tr>
+            <tr class="total"><td>Total score</td><td id="cTotal">0</td></tr>
+          </table>
+          <div class="row">
+            <button id="btnNext" class="btn primary big">Next Level</button>
+            <button id="btnReplay" class="btn">Replay Level</button>
+            <button id="btnMenu1" class="btn">Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GAME OVER -->
+      <div id="screen-gameover" class="screen hidden">
+        <div class="panel danger">
+          <div class="kicker">MATCH LOST</div>
+          <h2 class="title">GAME OVER</h2>
+          <p class="lead" id="goReason">Time expired.</p>
+          <p class="fine">Score this attempt: <b id="goScore">0</b></p>
+          <div class="row">
+            <button id="btnRetry" class="btn primary big">Retry Level</button>
+            <button id="btnRestartAll" class="btn">Restart Game</button>
+            <button id="btnMenu2" class="btn">Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHAMPIONSHIP VICTORY -->
+      <div id="screen-victory" class="screen hidden">
+        <div class="panel gold">
+          <div class="kicker">CHAMPIONSHIP VICTORY</div>
+          <h2 class="title">YOU ARE THE CHAMPION!</h2>
+          <p class="lead">All three duels won. The crowd is on its feet.</p>
+          <table class="stats">
+            <tr><td>Final-match score</td><td id="vLevelScore">0</td></tr>
+            <tr><td>Blocks / perfect parries</td><td id="vBlocks">0 / 0</td></tr>
+            <tr class="total"><td>Overall total score</td><td id="vTotal">0</td></tr>
+          </table>
+          <div class="row">
+            <button id="btnPlayAgain" class="btn primary big">Play Again</button>
+            <button id="btnMenu3" class="btn">Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAUSED -->
+      <div id="screen-paused" class="screen hidden">
+        <div class="panel">
+          <div class="kicker">PAUSED</div>
+          <h2 class="title">En garde... hold.</h2>
+          <div class="row">
+            <button id="btnResume" class="btn primary big">Resume</button>
+            <button id="btnRestartLevel" class="btn">Restart Level</button>
+            <button id="btnMenu4" class="btn">Menu</button>
+          </div>
+          <p class="fine">Press <kbd>Esc</kbd> or <kbd>Enter</kbd> to resume</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="status-row">
+    <div class="status-card">
+      <h3>Incoming attack</h3>
+      <div class="lamps">
+        <span class="lamp high" id="atkHigh">HIGH</span>
+        <span class="lamp mid" id="atkMid">MID</span>
+        <span class="lamp low" id="atkLow">LOW</span>
+      </div>
+      <div class="status-text" id="incoming">Wait for the opponent...</div>
+    </div>
+    <div class="status-card">
+      <h3>Your guard</h3>
+      <div class="lamps">
+        <span class="lamp high" id="defHigh">HIGH</span>
+        <span class="lamp mid" id="defMid">MID</span>
+        <span class="lamp low" id="defLow">LOW</span>
+      </div>
+      <div class="status-text">Special guards left: <b id="specials">3</b></div>
+    </div>
+    <div class="status-card">
+      <h3>Environmental switches</h3>
+      <div class="chips-col">
+        <div class="swchip" id="swA">A &ndash; offline</div>
+        <div class="swchip" id="swB">B &ndash; offline</div>
+      </div>
+    </div>
+    <div class="status-card">
+      <h3>Total score</h3>
+      <div class="bigtotal" id="totalScore">0</div>
+      <div class="status-text">Carried across levels</div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <h3>Controls</h3>
+    <div class="keys">
+      <div><kbd>W</kbd> <kbd>&uarr;</kbd> Forward</div>
+      <div><kbd>S</kbd> <kbd>&darr;</kbd> Backward</div>
+      <div><kbd>A</kbd> High block</div>
+      <div><kbd>D</kbd> Middle block</div>
+      <div><kbd>F</kbd> Low block</div>
+      <div><kbd>J</kbd> High attack</div>
+      <div><kbd>K</kbd> Middle attack</div>
+      <div><kbd>L</kbd> Low attack</div>
+      <div><kbd>E</kbd> Activate switch</div>
+      <div><kbd>Space</kbd> Special guard</div>
+      <div><kbd>Esc</kbd> Pause</div>
+    </div>
+  </section>
+
+</div>
+<script src="script.js"></script>
+</body>
+</html>
