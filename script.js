@@ -273,7 +273,7 @@
     L = {
       score: 0, opp: 0, time: cfg.time, blocks: 0, perfects: 0, hits: 0,
       slowT: 0, surgeT: 0, bonusSpecial: false, msgCd: 0,
-      pHpTrail: 100, oHpTrail: 100
+      pHpTrail: 100, oHpTrail: 100, streak: 0, bestStreak: 0
     };
     player = {
       x: 330, face: 1, state: 'idle', t: 0, dir: 'mid', atkT: 0, resolved: false,
@@ -610,6 +610,7 @@
       else {
         sparks((p.x + o.x) / 2, ZONE_Y[dir], '#c9d3e3', 14);
         fltPlayer('WRONG ZONE', '#ff9aa8');
+        L.streak = 0;
         p.state = 'stunned'; p.t = 0.4; beep(200, 0.15, 'square', 0.04);
         return;
       }
@@ -618,6 +619,8 @@
       o.state = 'hitstun'; o.t = 0.55; o.flash = 0.35; addShake(8);
       if (!reducedFx) G.hitstop = 0.055;
       L.hits++;
+      L.streak++;
+      if (L.streak > L.bestStreak) L.bestStreak = L.streak;
       beep(780, 0.14, 'sawtooth', 0.06, -300);
       addScore(pts);
     } else {
@@ -721,6 +724,8 @@
     const o = opp;
     L.blocks++;
     if (perfect) L.perfects++;
+    L.streak++;
+    if (L.streak > L.bestStreak) L.bestStreak = L.streak;
     const pts = perfect ? cfg.perfectPts : cfg.blockPts;
     addScore(pts);
     const sx = (player.x + o.x) / 2;
@@ -735,6 +740,7 @@
     const p = player;
     p.hp -= cfg.hitDamage;
     L.opp += cfg.hitPts;
+    L.streak = 0;
     p.state = 'stunned'; p.t = 0.5; p.invuln = 0.7; p.flash = 0.4; p.buf = null;
     addShake(10);
     sparks(p.x + 20, ZONE_Y[opp.dir], '#ff5a6e', 30);
@@ -1286,6 +1292,19 @@
     }
     if (G.state === 'playing') {
       drawText(cfg.arena.toUpperCase(), 16, 26, 13, 'rgba(201,211,227,0.75)', 'left');
+      if (L && L.streak >= 2) {
+        const sc = L.streak >= 6 ? '#6dffb0' : L.streak >= 4 ? '#ffd166' : '#4cc9ff';
+        const bw = 136, bx = W / 2 - bw / 2, by = 14;
+        ctx.save();
+        ctx.fillStyle = 'rgba(6,11,26,0.78)';
+        rr(ctx, bx, by, bw, 28, 14);
+        ctx.fill();
+        ctx.strokeStyle = sc;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        drawText(L.streak + 'x STREAK', W / 2, by + 19, 13, sc);
+        ctx.restore();
+      }
     }
   }
 
