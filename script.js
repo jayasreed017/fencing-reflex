@@ -282,8 +282,8 @@
     };
     opp = {
       x: 630, face: -1, state: 'idle', t: 1.2, dir: 'mid', shown: 'mid', fake: null,
-      plan: [], si: 0, teleT: 0, teleDur: 1, switchAt: -1, open: 'mid',
-      lungeVis: 0, flash: 0, guardT: 0, guardDir: 'mid', outcome: null,
+      plan: [], si: 0, teleT: 0, teleDur: 1, switchAt: -1, open: 'mid', openDur: 1,
+      lungeVis: 0, flash: 0, feintFlash: 0, guardT: 0, guardDir: 'mid', outcome: null,
       perfect: false, walk: 0
     };
     switches = cfg.switches ? [
@@ -762,7 +762,7 @@
 
   function enterStagger(dur, dir) {
     const o = opp;
-    o.state = 'stagger'; o.t = dur;
+    o.state = 'stagger'; o.t = dur; o.openDur = Math.max(0.1, dur);
     o.open = dir === 'high' ? 'low' : dir === 'low' ? 'high' : 'mid';
     fltOpp('OPENING!', '#6dffb0');
   }
@@ -784,6 +784,7 @@
     const o = opp;
     const spd = cfg.oppSpeed * (L.slowT > 0 ? 0.65 : 1);
     o.flash = Math.max(0, o.flash - dt);
+    o.feintFlash = Math.max(0, o.feintFlash - dt);
     o.guardT = Math.max(0, o.guardT - dt);
     const lt = o.state === 'strike' ? cfg.oppLunge : 0;
     o.lungeVis += (lt - o.lungeVis) * Math.min(1, dt * 20);
@@ -804,6 +805,7 @@
         o.teleT += dt;
         if (o.switchAt > 0 && o.teleT >= o.switchAt && o.shown !== o.dir) {
           o.shown = o.dir;
+          o.feintFlash = 0.35;
           fltOpp('FEINT!', '#ffd166');
           sfx.feint();
         }
@@ -1095,16 +1097,32 @@
       const nowCue = cfg.cue && remaining <= cfg.blockWindow;
       ctx.lineWidth = 3; ctx.strokeStyle = nowCue ? '#6dffb0' : '#ffffff';
       ctx.beginPath(); ctx.arc(ix, iy, r, 0, TAU); ctx.stroke();
+      if (o.feintFlash > 0) {
+        const fp = 1 - o.feintFlash / 0.35;
+        ctx.save();
+        ctx.globalAlpha = 1 - fp;
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(ix, iy, 20 + fp * 54, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
       drawText(d.toUpperCase(), ix, iy - 32, 18, col);
       if (cfg.hints) drawText('BLOCK ' + BLOCK_KEY[d] + (nowCue ? '  NOW!' : ''), ix, iy + 40, 15, nowCue ? '#6dffb0' : '#ffffff');
     }
     if (o.state === 'stagger') {
       const z = o.open, ix = o.x - 72, iy = ZONE_Y[z];
       const pulse = 20 + 4 * Math.sin(G.clock * 14);
+      const ratio = clamp(o.t / Math.max(0.1, o.openDur || cfg.stagger), 0, 1);
       ctx.save();
       ctx.shadowColor = '#6dffb0'; ctx.shadowBlur = 20;
+      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(109,255,176,0.28)';
+      ctx.beginPath(); ctx.arc(ix, iy, pulse + 8, 0, TAU); ctx.stroke();
       ctx.lineWidth = 4; ctx.strokeStyle = '#6dffb0';
       ctx.beginPath(); ctx.arc(ix, iy, pulse, 0, TAU); ctx.stroke();
+      ctx.lineWidth = 4; ctx.strokeStyle = ratio < 0.3 ? '#ffd166' : '#6dffb0';
+      ctx.beginPath(); ctx.arc(ix, iy, pulse + 8, -Math.PI / 2, -Math.PI / 2 + TAU * ratio); ctx.stroke();
       ctx.restore();
       drawText('OPEN', ix, iy - 30, 16, '#6dffb0');
       if (cfg.hints) drawText('ATTACK ' + ATTACK_KEY[z], ix, iy + 42, 14, '#ffffff');
