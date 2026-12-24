@@ -1679,6 +1679,47 @@
     syncTopBar();
   });
 
+  // Optional on-screen touch/click controls
+  let touchOpen = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  function syncTouchPad() {
+    const pad = $('touchPad'), btn = $('touchToggle');
+    if (pad) pad.classList.toggle('hidden', !touchOpen);
+    if (btn) {
+      btn.textContent = 'Touch Pad: ' + (touchOpen ? 'On' : 'Off');
+      btn.setAttribute('aria-pressed', touchOpen ? 'true' : 'false');
+    }
+  }
+  on('touchToggle', function () {
+    touchOpen = !touchOpen;
+    syncTouchPad();
+  });
+  document.querySelectorAll('.tp-btn').forEach((btn) => {
+    const hold = btn.getAttribute('data-hold');
+    const act = btn.getAttribute('data-act');
+    if (hold) {
+      const start = (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        keys.add(hold);
+        setKeyActive(hold, true);
+      };
+      const stop = () => {
+        keys.delete(hold);
+        setKeyActive(hold, false);
+      };
+      btn.addEventListener('pointerdown', start);
+      btn.addEventListener('pointerup', stop);
+      btn.addEventListener('pointerleave', stop);
+      btn.addEventListener('pointercancel', stop);
+    } else if (act) {
+      btn.addEventListener('click', function () {
+        if (G.state !== 'playing') return;
+        if (act === 'switch') activateSwitch();
+        else tryAction(act);
+      });
+    }
+  });
+  syncTouchPad();
+
   /* ---------------------------------------------------------------
      Main loop
   --------------------------------------------------------------- */

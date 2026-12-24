@@ -201,7 +201,30 @@
   </section>
 
   <section class="controls">
-    <h3>Controls</h3>
+    <div class="controls-head">
+      <h3>Controls</h3>
+      <button id="touchToggle" class="btn tiny" aria-pressed="false" aria-label="Toggle on-screen controls">Touch Pad: Off</button>
+    </div>
+    <div id="touchPad" class="touch-pad hidden" aria-label="On-screen game controls">
+      <div class="tp-group">
+        <button class="btn tp-btn" data-hold="KeyS" type="button">&larr; Back</button>
+        <button class="btn tp-btn" data-hold="KeyW" type="button">Fwd &rarr;</button>
+      </div>
+      <div class="tp-group">
+        <button class="btn tp-btn high" data-act="block-high" type="button">Blk H</button>
+        <button class="btn tp-btn mid" data-act="block-mid" type="button">Blk M</button>
+        <button class="btn tp-btn low" data-act="block-low" type="button">Blk L</button>
+      </div>
+      <div class="tp-group">
+        <button class="btn tp-btn high" data-act="atk-high" type="button">Atk H</button>
+        <button class="btn tp-btn mid" data-act="atk-mid" type="button">Atk M</button>
+        <button class="btn tp-btn low" data-act="atk-low" type="button">Atk L</button>
+      </div>
+      <div class="tp-group">
+        <button class="btn tp-btn" data-act="switch" type="button">Switch</button>
+        <button class="btn tp-btn sp" data-act="special" type="button">Special</button>
+      </div>
+    </div>
     <div class="keys">
       <div><kbd data-key="KeyW">W</kbd> <kbd data-key="ArrowUp">&uarr;</kbd> Forward</div>
       <div><kbd data-key="KeyS">S</kbd> <kbd data-key="ArrowDown">&darr;</kbd> Backward</div>

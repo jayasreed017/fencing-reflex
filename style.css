@@ -83,6 +83,7 @@ html, body {
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn.small { padding: 6px 12px; font-size: 13px; }
+.btn.tiny { padding: 4px 10px; font-size: 11px; border-radius: 8px; }
 .btn.big { font-size: 18px; padding: 12px 28px; }
 .btn.primary {
   background: linear-gradient(180deg, #46b9ff, #1b7fd1);
@@ -321,7 +322,25 @@ kbd.active {
   border: 1px solid rgba(201, 211, 227, 0.16);
   border-radius: 12px;
 }
-.controls h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: 2px; color: var(--silver-dim); text-transform: uppercase; }
+.controls-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.controls h3 { margin: 0; font-size: 11px; letter-spacing: 2px; color: var(--silver-dim); text-transform: uppercase; }
+.touch-pad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(201, 211, 227, 0.14);
+  touch-action: manipulation;
+  user-select: none;
+}
+.touch-pad.hidden { display: none; }
+.tp-group { display: flex; gap: 6px; flex: 1; min-width: 150px; }
+.tp-btn { flex: 1; padding: 10px 8px; font-size: 12px; font-weight: 700; min-height: 42px; touch-action: manipulation; }
+.tp-btn.high { border-color: rgba(76, 201, 255, 0.55); color: var(--high); }
+.tp-btn.mid { border-color: rgba(255, 209, 102, 0.55); color: var(--mid); }
+.tp-btn.low { border-color: rgba(255, 107, 139, 0.55); color: var(--low); }
+.tp-btn.sp { border-color: rgba(255, 255, 255, 0.6); color: #ffffff; }
 .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 12px; font-size: 13px; color: var(--silver); }
 
 /* ---------- Responsive ---------- */
