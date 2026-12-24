@@ -255,6 +255,15 @@ kbd {
   font-weight: 700;
   text-align: center;
   color: var(--white);
+  transition: transform 0.06s, background 0.08s, border-color 0.08s, box-shadow 0.08s;
+}
+kbd.active {
+  background: var(--blue);
+  color: #03111f;
+  border-color: #ffffff;
+  border-bottom-width: 1px;
+  transform: translateY(2px);
+  box-shadow: 0 0 12px var(--blue-glow);
 }
 
 /* ---------- Status row ---------- */

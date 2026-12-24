@@ -1315,12 +1315,24 @@
      HUD
   --------------------------------------------------------------- */
   const lampEls = {};
+  const kbdEls = {};
   function cacheLamps() {
     DIRS.forEach((d) => {
       const cap = d.charAt(0).toUpperCase() + d.slice(1);
       lampEls['atk' + d] = $('atk' + cap);
       lampEls['def' + d] = $('def' + cap);
     });
+    document.querySelectorAll('kbd[data-key]').forEach((el) => {
+      const code = el.getAttribute('data-key');
+      if (code) kbdEls[code] = el;
+    });
+  }
+  function setKeyActive(code, active) {
+    const el = kbdEls[code];
+    if (el) el.classList.toggle('active', !!active);
+  }
+  function clearActiveKeys() {
+    Object.keys(kbdEls).forEach((code) => kbdEls[code].classList.remove('active'));
   }
   function setLamp(el, onFlag) { if (el) el.classList.toggle('on', !!onFlag); }
 
@@ -1548,6 +1560,7 @@
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(k) >= 0) e.preventDefault();
     if (k === 'Space' && !onBtn) e.preventDefault();
     keys.add(k);
+    setKeyActive(k, true);
     if (e.repeat) return;
     if (k === 'Escape') {
       if (G.state === 'playing') pauseGame(); else if (G.state === 'paused') resumeGame();
@@ -1563,8 +1576,8 @@
     if (ACTION_KEYS[k]) tryAction(ACTION_KEYS[k]);
     else if (k === 'KeyE') activateSwitch();
   });
-  window.addEventListener('keyup', function (e) { keys.delete(e.code); });
-  window.addEventListener('blur', function () { keys.clear(); if (G.state === 'playing') pauseGame(); });
+  window.addEventListener('keyup', function (e) { keys.delete(e.code); setKeyActive(e.code, false); });
+  window.addEventListener('blur', function () { keys.clear(); clearActiveKeys(); if (G.state === 'playing') pauseGame(); });
 
   on('btnStart', function () { startRun(0); });
   document.querySelectorAll('.lvl-btn').forEach((b) => {
