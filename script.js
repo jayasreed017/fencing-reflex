@@ -118,22 +118,73 @@
      Audio (tiny WebAudio synth, no assets)
   --------------------------------------------------------------- */
   let actx = null, muted = false;
-  function beep(freq, dur, type, vol, slide) {
+  function ensureAudio() {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      actx = new AC();
+    }
+    if (actx.state === 'suspended' && typeof actx.resume === 'function') {
+      actx.resume().catch(() => {});
+    }
+    return actx;
+  }
+  function playTone(freq, dur, type, vol, slide, delay) {
     if (muted) return;
     try {
-      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-      const t0 = actx.currentTime;
-      const o = actx.createOscillator();
-      const g = actx.createGain();
+      const ac = ensureAudio();
+      if (!ac) return;
+      const t0 = ac.currentTime + (delay || 0);
+      const o = ac.createOscillator();
+      const g = ac.createGain();
       o.type = type || 'square';
       o.frequency.setValueAtTime(freq, t0);
       if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t0 + dur);
       g.gain.setValueAtTime(vol || 0.05, t0);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(actx.destination);
+      o.connect(g); g.connect(ac.destination);
       o.start(t0); o.stop(t0 + dur + 0.02);
     } catch (e) { /* audio unavailable */ }
   }
+  function beep(freq, dur, type, vol, slide) {
+    playTone(freq, dur, type, vol, slide, 0);
+  }
+  const sfx = {
+    bell: () => {
+      playTone(1046, 0.28, 'triangle', 0.07, -12, 0);
+      playTone(1568, 0.2, 'sine', 0.04, -20, 0.01);
+    },
+    block: () => {
+      playTone(860, 0.09, 'triangle', 0.06, -240, 0);
+      playTone(1240, 0.05, 'sine', 0.03, -180, 0.01);
+    },
+    parry: () => {
+      playTone(1280, 0.14, 'triangle', 0.07, -180, 0);
+      playTone(1920, 0.12, 'sine', 0.05, -240, 0.03);
+    },
+    hit: () => {
+      playTone(160, 0.24, 'sawtooth', 0.07, -75, 0);
+      playTone(95, 0.16, 'triangle', 0.06, -35, 0.02);
+    },
+    feint: () => {
+      playTone(300, 0.09, 'square', 0.035, 360, 0);
+      playTone(540, 0.08, 'triangle', 0.03, -240, 0.06);
+    },
+    switchA: () => {
+      playTone(520, 0.34, 'sine', 0.06, -260, 0);
+      playTone(390, 0.28, 'triangle', 0.04, -180, 0.08);
+    },
+    switchB: () => {
+      playTone(440, 0.14, 'triangle', 0.05, 110, 0);
+      playTone(554, 0.16, 'triangle', 0.05, 120, 0.08);
+      playTone(659, 0.22, 'triangle', 0.06, 220, 0.16);
+    },
+    fanfare: () => {
+      [523, 659, 784, 1047].forEach((f, i) => {
+        playTone(f, i === 3 ? 0.42 : 0.16, 'triangle', 0.06, 0, i * 0.1);
+      });
+    }
+  };
 
   /* ---------------------------------------------------------------
      Game state
@@ -493,14 +544,15 @@
     if (sw.id === 'A') {
       L.slowT = cfg.slowDur;
       fltCenter('LIGHTS DIMMED: OPPONENT SLOWED', '#7cf4ff');
+      sfx.switchA();
     } else {
       player.stamina = cfg.staminaMax;
       L.surgeT = 5;
       if (!L.bonusSpecial) { player.specials++; L.bonusSpecial = true; }
       fltCenter('POWER SURGE!', '#ffe27a');
+      sfx.switchB();
     }
     sparks(sw.x, FLOOR_Y + 10, sw.col, 26);
-    beep(520, 0.3, 'triangle', 0.06, 500);
   }
 
   function resolvePlayerAttack() {
@@ -630,7 +682,7 @@
     sparks(sx, ZONE_Y[o.dir], perfect ? '#ffffff' : DIR_COL[o.dir], perfect ? 40 : 22);
     fltPlayer(perfect ? 'PERFECT PARRY +' + pts : 'BLOCK +' + pts, perfect ? '#ffffff' : DIR_COL[o.dir]);
     G.shake = Math.max(G.shake, perfect ? 6 : 3);
-    beep(perfect ? 1200 : 900, 0.1, 'triangle', 0.06, -300);
+    if (perfect) sfx.parry(); else sfx.block();
   }
 
   function onPlayerHit(wasBlocking) {
@@ -641,7 +693,7 @@
     G.shake = 10;
     sparks(p.x + 20, ZONE_Y[opp.dir], '#ff5a6e', 30);
     fltPlayer(wasBlocking ? 'WRONG BLOCK!' : 'HIT!', '#ff5a6e');
-    beep(150, 0.25, 'sawtooth', 0.07, -60);
+    sfx.hit();
     if (p.hp <= 0) { p.hp = 0; loseLevel('You were knocked out of the match.'); }
   }
 
@@ -709,7 +761,7 @@
         if (o.switchAt > 0 && o.teleT >= o.switchAt && o.shown !== o.dir) {
           o.shown = o.dir;
           fltOpp('FEINT!', '#ffd166');
-          beep(260, 0.12, 'square', 0.04, 300);
+          sfx.feint();
         }
         if (!strikeConnects(o, player, o.dir, 0)) o.x -= spd * 0.55 * dt;
         if (o.teleT >= o.teleDur) doStrike();
@@ -1179,6 +1231,7 @@
     G.state = 'playing';
     keys.clear();
     showScreen(null);
+    sfx.bell();
   }
 
   function restartLevel() {
@@ -1186,6 +1239,7 @@
     keys.clear();
     G.state = 'playing';
     showScreen(null);
+    sfx.bell();
   }
 
   function startRun(idx) {
@@ -1225,7 +1279,7 @@
       setText('vTotal', total);
       G.state = 'victory';
       showScreen('victory');
-      beep(660, 0.5, 'triangle', 0.07, 600);
+      sfx.fanfare();
     } else {
       setText('cTitle', cfg.name + ' cleared!');
       setText('cLevelScore', L.score);
@@ -1236,6 +1290,7 @@
       setText('btnNext', 'Next: ' + LEVELS[G.levelIdx + 1].name);
       G.state = 'complete';
       showScreen('complete');
+      sfx.fanfare();
     }
   }
 
