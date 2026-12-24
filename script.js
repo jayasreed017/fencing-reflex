@@ -20,6 +20,7 @@
   const BLOCK_KEY = { high: 'A', mid: 'D', low: 'F' };
   const ATTACK_KEY = { high: 'J', mid: 'K', low: 'L' };
   const BODY_HW = 20, SHOULDER = 6, ARM_ATK = 55, BLADE = 95;
+  const PAD_RADIUS = 48, SURGE_DUR = 5;
   const PLAYER_ACCENT = '#2fa8ff', OPP_ACCENT = '#ff5a6e';
 
   /* ---------------------------------------------------------------
@@ -595,7 +596,7 @@
     if (G.pending) return;
     if (!cfg.switches) { fltPlayer('NO SWITCHES HERE', '#c9d3e3'); return; }
     if (!canAct()) return;
-    const sw = switches.find((s) => Math.abs(player.x - s.x) < 48);
+    const sw = switches.find((s) => Math.abs(player.x - s.x) < PAD_RADIUS);
     if (!sw) { fltPlayer('STAND ON A PAD, PRESS E', '#c9d3e3'); return; }
     if (sw.cool > 0) { fltPlayer('SWITCH RECHARGING', '#ff9aa8'); beep(140, 0.1, 'sawtooth', 0.03); return; }
     sw.cool = cfg.swCool;
@@ -605,7 +606,7 @@
       sfx.switchA();
     } else {
       player.stamina = cfg.staminaMax;
-      L.surgeT = 5;
+      L.surgeT = SURGE_DUR;
       if (!L.bonusSpecial) { player.specials++; L.bonusSpecial = true; }
       fltCenter('POWER SURGE!', '#ffe27a');
       sfx.switchB();
@@ -1100,7 +1101,7 @@
 
   function drawPads() {
     switches.forEach((s) => {
-      const near = Math.abs(player.x - s.x) < 48;
+      const near = Math.abs(player.x - s.x) < PAD_RADIUS;
       const ready = s.cool <= 0;
       const active = (s.id === 'A' && L.slowT > 0) || (s.id === 'B' && L.surgeT > 0);
       const y = FLOOR_Y + 14;
@@ -1221,7 +1222,7 @@
       ctx.fillStyle = 'rgba(6,11,26,0.75)';
       ctx.fillRect(bx, by, bw, 5);
       ctx.fillStyle = '#ffe27a';
-      ctx.fillRect(bx, by, bw * Math.min(1, L.surgeT / 5), 5);
+      ctx.fillRect(bx, by, bw * Math.min(1, L.surgeT / SURGE_DUR), 5);
       drawText('SURGE ' + L.surgeT.toFixed(1) + 's', p.x, by - 6, 13, '#ffe27a');
     }
   }
@@ -1516,16 +1517,22 @@
     showScreen('intro');
   }
 
+  function resetInput() {
+    keys.clear();
+    clearActiveKeys();
+  }
   function beginPlay() {
     G.state = 'playing';
-    keys.clear();
+    resetInput();
+    last = 0;
     showScreen(null);
     sfx.bell();
   }
 
   function restartLevel() {
     setupLevel(G.levelIdx);
-    keys.clear();
+    resetInput();
+    last = 0;
     G.state = 'playing';
     showScreen(null);
     sfx.bell();
@@ -1543,12 +1550,13 @@
   function pauseGame() {
     if (G.state !== 'playing') return;
     G.state = 'paused';
-    keys.clear();
+    resetInput();
     showScreen('paused');
   }
   function resumeGame() {
     if (G.state !== 'paused') return;
     G.state = 'playing';
+    last = 0;
     showScreen(null);
   }
 
@@ -1562,7 +1570,7 @@
     G.unlocked = Math.max(G.unlocked, Math.min(3, G.levelIdx + 2));
     if (total > G.best) G.best = total;
     saveProgress();
-    keys.clear();
+    resetInput();
     const accuracy = L.attacks > 0 ? Math.round((L.hits / L.attacks) * 100) + '%' : '\u2014';
     if (G.levelIdx === 2) {
       setText('vLevelScore', L.score);
@@ -1594,7 +1602,7 @@
   }
 
   function finishLose(reason) {
-    keys.clear();
+    resetInput();
     setText('goReason', reason || 'You lost the match.');
     setText('goScore', L.score + ' / ' + cfg.target);
     G.state = 'gameover';
@@ -1725,6 +1733,7 @@
   --------------------------------------------------------------- */
   let last = 0;
   function frame(now) {
+    if (!last) last = now;
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now;
     if (G.state === 'playing') update(dt);
