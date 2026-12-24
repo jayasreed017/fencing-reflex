@@ -1192,10 +1192,26 @@
      Screens / flow
   --------------------------------------------------------------- */
   const SCREENS = ['menu', 'intro', 'complete', 'gameover', 'victory', 'paused'];
+  const SCREEN_FOCUS = {
+    menu: 'btnStart',
+    intro: 'btnBegin',
+    complete: 'btnNext',
+    gameover: 'btnRetry',
+    victory: 'btnPlayAgain',
+    paused: 'btnResume'
+  };
   function showScreen(name) {
     const ov = $('overlay');
     if (ov) ov.classList.toggle('hidden', !name);
     SCREENS.forEach((s) => { const e = $('screen-' + s); if (e) e.classList.toggle('hidden', s !== name); });
+    if (name && SCREEN_FOCUS[name]) {
+      const target = $(SCREEN_FOCUS[name]);
+      if (target && !target.disabled && typeof target.focus === 'function') {
+        target.focus();
+      }
+    } else if (!name && document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
   }
 
   function refreshMenu() {
@@ -1324,15 +1340,22 @@
 
   window.addEventListener('keydown', function (e) {
     const k = e.code;
-    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(k) >= 0) e.preventDefault();
+    const onBtn = !!(e.target && e.target.closest && e.target.closest('button'));
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(k) >= 0) e.preventDefault();
+    if (k === 'Space' && !onBtn) e.preventDefault();
     keys.add(k);
     if (e.repeat) return;
     if (k === 'Escape') {
       if (G.state === 'playing') pauseGame(); else if (G.state === 'paused') resumeGame();
       return;
     }
-    if (k === 'Enter') { primaryAction(); return; }
+    if (k === 'Enter') {
+      if (onBtn && G.state !== 'playing') return;
+      primaryAction();
+      return;
+    }
     if (G.state !== 'playing') return;
+    if (k === 'Space' && onBtn) return;
     if (ACTION_KEYS[k]) tryAction(ACTION_KEYS[k]);
     else if (k === 'KeyE') activateSwitch();
   });
