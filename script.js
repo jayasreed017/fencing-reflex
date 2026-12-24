@@ -190,13 +190,13 @@
      Game state
   --------------------------------------------------------------- */
   const G = {
-    state: 'menu', levelIdx: 0, clock: 0, shake: 0,
+    state: 'menu', levelIdx: 0, clock: 0, shake: 0, hitstop: 0,
     unlocked: 1, best: 0, bank: [0, 0, 0], levelBest: [0, 0, 0],
     pending: null, strobe: 0, strobeCd: 8
   };
   let cfg = LEVELS[0];
   let L = null, player = null, opp = null;
-  let switches = [], particles = [], floats = [], flashes = [];
+  let switches = [], particles = [], floats = [], flashes = [], trails = [];
   let bg = null;
   const keys = new Set();
 
@@ -268,7 +268,7 @@
   function setupLevel(idx) {
     cfg = LEVELS[idx];
     G.levelIdx = idx;
-    G.pending = null; G.shake = 0; G.strobe = 0;
+    G.pending = null; G.shake = 0; G.hitstop = 0; G.strobe = 0;
     G.strobeCd = 6 + Math.random() * 5;
     L = {
       score: 0, opp: 0, time: cfg.time, blocks: 0, perfects: 0, hits: 0,
@@ -290,7 +290,7 @@
       { id: 'A', x: 175, cool: 0, name: 'SLOW LIGHTS', col: '#7cf4ff' },
       { id: 'B', x: 345, cool: 0, name: 'POWER SURGE', col: '#ffe27a' }
     ] : [];
-    particles = []; floats = []; flashes = [];
+    particles = []; floats = []; flashes = []; trails = [];
     bg = makeBackground(idx);
     updateLevelHUD();
   }
@@ -616,6 +616,7 @@
       sparks(o.x - 30, ZONE_Y[dir], DIR_COL[dir], 30);
       fltOpp(label, '#9be3ff');
       o.state = 'hitstun'; o.t = 0.55; o.flash = 0.35; addShake(8);
+      if (!reducedFx) G.hitstop = 0.055;
       L.hits++;
       beep(780, 0.14, 'sawtooth', 0.06, -300);
       addScore(pts);
@@ -726,6 +727,7 @@
     sparks(sx, ZONE_Y[o.dir], perfect ? '#ffffff' : DIR_COL[o.dir], perfect ? 40 : 22);
     fltPlayer(perfect ? 'PERFECT PARRY +' + pts : 'BLOCK +' + pts, perfect ? '#ffffff' : DIR_COL[o.dir]);
     addShake(perfect ? 6 : 3);
+    if (perfect && !reducedFx) G.hitstop = 0.045;
     if (perfect) sfx.parry(); else sfx.block();
   }
 
@@ -852,12 +854,20 @@
       flashes[i].life -= dt;
       if (flashes[i].life <= 0) flashes.splice(i, 1);
     }
+    for (let i = trails.length - 1; i >= 0; i--) {
+      trails[i].life -= dt;
+      if (trails[i].life <= 0) trails.splice(i, 1);
+    }
     G.shake = Math.max(0, G.shake - dt * 40);
   }
 
   function update(dt) {
     G.clock += dt;
     updateFX(dt);
+    if (G.hitstop > 0) {
+      G.hitstop = Math.max(0, G.hitstop - dt);
+      return;
+    }
     if (G.levelIdx === 2 && !reducedFx && Math.random() < dt * 5) {
       flashes.push({ x: rnd(40, W - 40), y: rnd(110, 300), life: 0.14 });
     }
@@ -1016,6 +1026,11 @@
     // blade
     const tipX = handX + s * Math.cos(pose.ang) * BLADE;
     const tipY = handY + Math.sin(pose.ang) * BLADE;
+    if (G.state === 'playing' && ((who === 'player' && f.state === 'attack' && f.atkT >= 0.08 && f.atkT <= 0.28) || (who === 'opp' && f.state === 'strike'))) {
+      if (trails.length < 48) {
+        trails.push({ x1: handX, y1: handY, x2: tipX, y2: tipY, col: pose.glow || accent, life: 0.14, max: 0.14 });
+      }
+    }
     ctx.save();
     if (pose.glow) { ctx.shadowColor = pose.glow; ctx.shadowBlur = 18; }
     ctx.strokeStyle = '#eaf2ff'; ctx.lineWidth = 3.5;
@@ -1191,6 +1206,24 @@
     ctx.restore();
   }
 
+  function drawTrails() {
+    if (!trails.length) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    trails.forEach((tr) => {
+      const a = Math.max(0, tr.life / tr.max);
+      ctx.globalAlpha = a * 0.48;
+      ctx.strokeStyle = tr.col;
+      ctx.lineWidth = 2 + a * 5;
+      ctx.beginPath();
+      ctx.moveTo(tr.x1, tr.y1);
+      ctx.lineTo(tr.x2, tr.y2);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
   function drawParticles() {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -1217,6 +1250,7 @@
     ctx.drawImage(bg, 0, 0);
     if (G.levelIdx === 2) drawChampDynamic();
     drawPads();
+    drawTrails();
     drawFencer(opp, 'opp');
     drawFencer(player, 'player');
     ctx.restore();
