@@ -1046,6 +1046,17 @@
       const ready = s.cool <= 0;
       const active = (s.id === 'A' && L.slowT > 0) || (s.id === 'B' && L.surgeT > 0);
       const y = FLOOR_Y + 14;
+      if (ready && !active) {
+        const pulse = (G.clock * 1.4 + (s.id === 'B' ? 0.5 : 0)) % 1;
+        ctx.save();
+        ctx.globalAlpha = (1 - pulse) * 0.65;
+        ctx.strokeStyle = s.col;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(s.x, y, 36 + pulse * 14, 10 + pulse * 5, 0, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.save();
       if (ready || active) { ctx.shadowColor = s.col; ctx.shadowBlur = active ? 28 : 14; }
       ctx.fillStyle = active ? '#ffffff' : ready ? s.col : '#56627e';
@@ -1056,10 +1067,12 @@
       ctx.beginPath(); ctx.ellipse(s.x, y, 36, 10, 0, 0, TAU); ctx.stroke();
       drawText(s.id, s.x, y + 5, 13, '#0a1330');
       if (!ready) {
-        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
         ctx.fillRect(s.x - 30, y + 14, 60 * (1 - s.cool / cfg.swCool), 4);
-      } else if (near) {
-        drawText('PRESS E', s.x, y - 18, 14, '#ffffff');
+        drawText(Math.ceil(s.cool) + 's', s.x, y + 32, 11, '#c9d3e3');
+      } else {
+        drawText(s.name, s.x, y + 30, 10, s.col);
+        if (near) drawText('E: ' + s.name, s.x, y - 20, 13, '#ffffff');
       }
     });
   }
@@ -1115,9 +1128,27 @@
       ctx.fillStyle = 'rgba(160,215,255,0.15)'; ctx.fill();
       ctx.restore();
     }
-    // slow lights tint
+    // slow lights tint & power surge aura
     if (L.slowT > 0) {
       drawText('SLOWED ' + L.slowT.toFixed(1) + 's', opp.x, FLOOR_Y - 265, 14, '#7cf4ff');
+    }
+    if (L.surgeT > 0) {
+      ctx.save();
+      ctx.strokeStyle = '#ffe27a';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = '#ffe27a';
+      ctx.shadowBlur = 18;
+      ctx.globalAlpha = 0.45 + 0.2 * Math.sin(G.clock * 14);
+      ctx.beginPath();
+      ctx.ellipse(p.x, FLOOR_Y - 108, 42, 106, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+      const bw = 64, bx = p.x - bw / 2, by = FLOOR_Y - 252;
+      ctx.fillStyle = 'rgba(6,11,26,0.75)';
+      ctx.fillRect(bx, by, bw, 5);
+      ctx.fillStyle = '#ffe27a';
+      ctx.fillRect(bx, by, bw * Math.min(1, L.surgeT / 5), 5);
+      drawText('SURGE ' + L.surgeT.toFixed(1) + 's', p.x, by - 6, 13, '#ffe27a');
     }
   }
 
