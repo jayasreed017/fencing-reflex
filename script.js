@@ -117,7 +117,7 @@
   /* ---------------------------------------------------------------
      Audio (tiny WebAudio synth, no assets)
   --------------------------------------------------------------- */
-  let actx = null, muted = false;
+  let actx = null, muted = false, reducedFx = false;
   function ensureAudio() {
     if (!actx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -209,6 +209,9 @@
         G.levelBest = savedBest.map((n) => Math.max(0, parseInt(n, 10) || 0));
       }
       muted = localStorage.getItem('fr_muted') === '1';
+      const savedFx = localStorage.getItem('fr_reduced_fx');
+      if (savedFx !== null) reducedFx = savedFx === '1';
+      else if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) reducedFx = true;
     } catch (e) { /* storage blocked */ }
   }
   function saveProgress() {
@@ -221,7 +224,11 @@
   function savePrefs() {
     try {
       localStorage.setItem('fr_muted', muted ? '1' : '0');
+      localStorage.setItem('fr_reduced_fx', reducedFx ? '1' : '0');
     } catch (e) { /* storage blocked */ }
+  }
+  function addShake(amount) {
+    G.shake = Math.max(G.shake, reducedFx ? amount * 0.25 : amount);
   }
   function syncTopBar() {
     const pBtn = $('pauseBtn');
@@ -241,6 +248,11 @@
     if (mBtn) {
       mBtn.textContent = 'Sound: ' + (muted ? 'Off' : 'On');
       mBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    }
+    const fBtn = $('fxBtn');
+    if (fBtn) {
+      fBtn.textContent = 'Effects: ' + (reducedFx ? 'Reduced' : 'Full');
+      fBtn.setAttribute('aria-pressed', reducedFx ? 'true' : 'false');
     }
   }
   function bankSum() { return G.bank[0] + G.bank[1] + G.bank[2]; }
@@ -602,7 +614,7 @@
       }
       sparks(o.x - 30, ZONE_Y[dir], DIR_COL[dir], 30);
       fltOpp(label, '#9be3ff');
-      o.state = 'hitstun'; o.t = 0.55; o.flash = 0.35; G.shake = 8;
+      o.state = 'hitstun'; o.t = 0.55; o.flash = 0.35; addShake(8);
       L.hits++;
       beep(780, 0.14, 'sawtooth', 0.06, -300);
       addScore(pts);
@@ -712,7 +724,7 @@
     const sx = (player.x + o.x) / 2;
     sparks(sx, ZONE_Y[o.dir], perfect ? '#ffffff' : DIR_COL[o.dir], perfect ? 40 : 22);
     fltPlayer(perfect ? 'PERFECT PARRY +' + pts : 'BLOCK +' + pts, perfect ? '#ffffff' : DIR_COL[o.dir]);
-    G.shake = Math.max(G.shake, perfect ? 6 : 3);
+    addShake(perfect ? 6 : 3);
     if (perfect) sfx.parry(); else sfx.block();
   }
 
@@ -721,7 +733,7 @@
     p.hp -= cfg.hitDamage;
     L.opp += cfg.hitPts;
     p.state = 'stunned'; p.t = 0.5; p.invuln = 0.7; p.flash = 0.4; p.buf = null;
-    G.shake = 10;
+    addShake(10);
     sparks(p.x + 20, ZONE_Y[opp.dir], '#ff5a6e', 30);
     fltPlayer(wasBlocking ? 'WRONG BLOCK!' : 'HIT!', '#ff5a6e');
     sfx.hit();
@@ -843,7 +855,7 @@
   function update(dt) {
     G.clock += dt;
     updateFX(dt);
-    if (G.levelIdx === 2 && Math.random() < dt * 5) {
+    if (G.levelIdx === 2 && !reducedFx && Math.random() < dt * 5) {
       flashes.push({ x: rnd(40, W - 40), y: rnd(110, 300), life: 0.14 });
     }
 
@@ -863,12 +875,14 @@
     L.surgeT = Math.max(0, L.surgeT - dt);
     switches.forEach((s) => { s.cool = Math.max(0, s.cool - dt); });
 
-    if (cfg.strobe) {
+    if (cfg.strobe && !reducedFx) {
       if (G.strobe > 0) G.strobe -= dt;
       else {
         G.strobeCd -= dt;
         if (G.strobeCd <= 0) { G.strobe = 1.2; G.strobeCd = rnd(8, 14); fltCenter('LIGHTS FLICKER!', '#ffd166'); }
       }
+    } else if (reducedFx) {
+      G.strobe = 0;
     }
 
     updatePlayer(dt);
@@ -1152,7 +1166,7 @@
     drawFencer(opp, 'opp');
     drawFencer(player, 'player');
     ctx.restore();
-    if (G.strobe > 0) {
+    if (G.strobe > 0 && !reducedFx) {
       ctx.fillStyle = 'rgba(0,0,10,' + (Math.sin(G.clock * 38) > 0 ? 0.72 : 0.15) + ')';
       ctx.fillRect(0, 0, W, H);
     }
@@ -1431,6 +1445,12 @@
   });
   on('muteBtn', function () {
     muted = !muted;
+    savePrefs();
+    syncTopBar();
+  });
+  on('fxBtn', function () {
+    reducedFx = !reducedFx;
+    if (reducedFx) { G.strobe = 0; G.shake = 0; flashes = []; }
     savePrefs();
     syncTopBar();
   });
