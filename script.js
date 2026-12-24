@@ -1262,6 +1262,8 @@
     setText('introLevel', 'LEVEL ' + cfg.id + ' OF 3');
     setText('introName', cfg.name);
     setText('introDiff', cfg.diff);
+    const idiff = $('introDiff');
+    if (idiff) idiff.className = 'chip ' + cfg.diff.toLowerCase();
     setText('introArena', cfg.arena);
     setText('introTarget', cfg.target);
     setText('introTime', fmtTime(cfg.time));
