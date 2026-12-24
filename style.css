@@ -302,3 +302,16 @@ kbd {
 @media (max-width: 520px) {
   .status-row { grid-template-columns: 1fr; }
 }
+/* ---------- Keyboard Accessibility ---------- */
+
+.btn:focus-visible {
+  outline: 3px solid #bfe6ff;
+  outline-offset: 4px;
+  box-shadow: 0 0 18px rgba(47, 168, 255, 0.65);
+  position: relative;
+  z-index: 2;
+}
+
+.btn:focus-visible:not(:disabled) {
+  border-color: #ffffff;
+}
