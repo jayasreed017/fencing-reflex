@@ -179,6 +179,9 @@
       playTone(554, 0.16, 'triangle', 0.05, 120, 0.08);
       playTone(659, 0.22, 'triangle', 0.06, 220, 0.16);
     },
+    tick: (urgent) => {
+      playTone(urgent ? 980 : 720, 0.045, 'sine', urgent ? 0.045 : 0.03, 0, 0);
+    },
     fanfare: () => {
       [523, 659, 784, 1047].forEach((f, i) => {
         playTone(f, i === 3 ? 0.42 : 0.16, 'triangle', 0.06, 0, i * 0.1);
@@ -275,7 +278,7 @@
       attacks: 0, damageTaken: 0,
       slowT: 0, surgeT: 0, bonusSpecial: false, msgCd: 0,
       pHpTrail: 100, oHpTrail: 100, streak: 0, bestStreak: 0,
-      startBanner: 1.4
+      startBanner: 1.4, lastTickSec: 11
     };
     player = {
       x: 330, face: 1, state: 'idle', t: 0, dir: 'mid', atkT: 0, resolved: false,
@@ -913,6 +916,13 @@
 
     L.time -= dt;
     if (L.time <= 0) { L.time = 0; loseLevel('Time expired before you reached the target score.'); return; }
+    if (L.time <= 10) {
+      const sec = Math.ceil(L.time);
+      if (sec < L.lastTickSec) {
+        L.lastTickSec = sec;
+        sfx.tick(sec <= 3);
+      }
+    }
 
     L.slowT = Math.max(0, L.slowT - dt);
     L.surgeT = Math.max(0, L.surgeT - dt);
@@ -1310,6 +1320,14 @@
     drawFencer(opp, 'opp');
     drawFencer(player, 'player');
     ctx.restore();
+    if (G.state === 'playing' && !G.pending && L && L.time <= 10) {
+      const pulse = reducedFx ? 0.24 : (0.14 + 0.16 * Math.abs(Math.sin(G.clock * 4.5)));
+      const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.38, W / 2, H / 2, H * 0.92);
+      vg.addColorStop(0, 'rgba(255,60,80,0)');
+      vg.addColorStop(1, 'rgba(255,60,80,' + pulse.toFixed(3) + ')');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, W, H);
+    }
     if (G.strobe > 0 && !reducedFx) {
       ctx.fillStyle = 'rgba(0,0,10,' + (Math.sin(G.clock * 38) > 0 ? 0.72 : 0.15) + ')';
       ctx.fillRect(0, 0, W, H);
