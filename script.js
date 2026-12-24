@@ -204,6 +204,7 @@
     try {
       G.unlocked = clamp(parseInt(localStorage.getItem('fr_unlocked') || '1', 10) || 1, 1, 3);
       G.best = parseInt(localStorage.getItem('fr_best') || '0', 10) || 0;
+      muted = localStorage.getItem('fr_muted') === '1';
     } catch (e) { /* storage blocked */ }
   }
   function saveProgress() {
@@ -211,6 +212,31 @@
       localStorage.setItem('fr_unlocked', String(G.unlocked));
       localStorage.setItem('fr_best', String(G.best));
     } catch (e) { /* storage blocked */ }
+  }
+  function savePrefs() {
+    try {
+      localStorage.setItem('fr_muted', muted ? '1' : '0');
+    } catch (e) { /* storage blocked */ }
+  }
+  function syncTopBar() {
+    const pBtn = $('pauseBtn');
+    if (pBtn) {
+      const canPause = G.state === 'playing' || G.state === 'paused';
+      const isPaused = G.state === 'paused';
+      pBtn.disabled = !canPause;
+      pBtn.textContent = isPaused ? 'Resume (Esc)' : 'Pause (Esc)';
+      pBtn.setAttribute('aria-pressed', isPaused ? 'true' : 'false');
+    }
+    const rBtn = $('restartBtn');
+    if (rBtn) {
+      const canRestart = G.state === 'playing' || G.state === 'paused' || G.state === 'gameover';
+      rBtn.disabled = !canRestart;
+    }
+    const mBtn = $('muteBtn');
+    if (mBtn) {
+      mBtn.textContent = 'Sound: ' + (muted ? 'Off' : 'On');
+      mBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    }
   }
   function bankSum() { return G.bank[0] + G.bank[1] + G.bank[2]; }
   function totalNow() {
@@ -1212,6 +1238,7 @@
     } else if (!name && document.activeElement && typeof document.activeElement.blur === 'function') {
       document.activeElement.blur();
     }
+    syncTopBar();
   }
 
   function refreshMenu() {
@@ -1385,7 +1412,8 @@
   });
   on('muteBtn', function () {
     muted = !muted;
-    setText('muteBtn', 'Sound: ' + (muted ? 'Off' : 'On'));
+    savePrefs();
+    syncTopBar();
   });
 
   /* ---------------------------------------------------------------
