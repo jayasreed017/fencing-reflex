@@ -272,6 +272,7 @@
     G.strobeCd = 6 + Math.random() * 5;
     L = {
       score: 0, opp: 0, time: cfg.time, blocks: 0, perfects: 0, hits: 0,
+      attacks: 0, damageTaken: 0,
       slowT: 0, surgeT: 0, bonusSpecial: false, msgCd: 0,
       pHpTrail: 100, oHpTrail: 100, streak: 0, bestStreak: 0
     };
@@ -560,6 +561,7 @@
       const d = a.slice(4);
       if (p.stamina < cfg.atkCost) { deny(); return; }
       p.stamina -= cfg.atkCost;
+      L.attacks++;
       p.state = 'attack'; p.dir = d; p.atkT = 0; p.resolved = false; p.t = 0.42;
       beep(660, 0.07, 'square', 0.03, -200);
     } else if (a === 'special') {
@@ -739,6 +741,7 @@
   function onPlayerHit(wasBlocking) {
     const p = player;
     p.hp -= cfg.hitDamage;
+    L.damageTaken += cfg.hitDamage;
     L.opp += cfg.hitPts;
     L.streak = 0;
     p.state = 'stunned'; p.t = 0.5; p.invuln = 0.7; p.flash = 0.4; p.buf = null;
@@ -1481,9 +1484,15 @@
     if (total > G.best) G.best = total;
     saveProgress();
     keys.clear();
+    const accuracy = L.attacks > 0 ? Math.round((L.hits / L.attacks) * 100) + '%' : '\u2014';
     if (G.levelIdx === 2) {
-      setText('vLevelScore', gained);
+      setText('vLevelScore', L.score);
+      setText('vTimeBonus', timeBonus);
+      setText('vHealthBonus', hpBonus);
       setText('vBlocks', L.blocks + ' / ' + L.perfects);
+      setText('vAccuracy', accuracy);
+      setText('vStreak', L.bestStreak);
+      setText('vDamage', L.damageTaken);
       setText('vTotal', total);
       G.state = 'victory';
       showScreen('victory');
@@ -1494,6 +1503,9 @@
       setText('cTimeBonus', timeBonus);
       setText('cHealthBonus', hpBonus);
       setText('cBlocks', L.blocks + ' / ' + L.perfects);
+      setText('cAccuracy', accuracy);
+      setText('cStreak', L.bestStreak);
+      setText('cDamage', L.damageTaken);
       setText('cTotal', total);
       setText('btnNext', 'Next: ' + LEVELS[G.levelIdx + 1].name);
       G.state = 'complete';
