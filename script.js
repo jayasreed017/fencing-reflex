@@ -274,7 +274,8 @@
       score: 0, opp: 0, time: cfg.time, blocks: 0, perfects: 0, hits: 0,
       attacks: 0, damageTaken: 0,
       slowT: 0, surgeT: 0, bonusSpecial: false, msgCd: 0,
-      pHpTrail: 100, oHpTrail: 100, streak: 0, bestStreak: 0
+      pHpTrail: 100, oHpTrail: 100, streak: 0, bestStreak: 0,
+      startBanner: 1.4
     };
     player = {
       x: 330, face: 1, state: 'idle', t: 0, dir: 'mid', atkT: 0, resolved: false,
@@ -344,11 +345,12 @@
       g.strokeStyle = '#e8f1ff'; g.lineWidth = 4; g.stroke();
       g.lineWidth = 2; g.beginPath(); g.moveTo(x + 60, 28); g.lineTo(x + 60, 100); g.moveTo(x, 64); g.lineTo(x + 120, 64); g.stroke();
     }
-    // wall text + clock
+    // wall text + clock face (hands rendered live per frame)
     g.fillStyle = 'rgba(255,255,255,0.18)'; g.font = 'bold 22px Arial'; g.textAlign = 'center';
     g.fillText('TRAINING HALL', W / 2, 128);
     g.beginPath(); g.arc(W / 2 + 200, 80, 26, 0, TAU); g.fillStyle = '#e8f1ff'; g.fill();
-    g.strokeStyle = '#1b2742'; g.lineWidth = 3; g.beginPath(); g.moveTo(W / 2 + 200, 80); g.lineTo(W / 2 + 200, 62); g.moveTo(W / 2 + 200, 80); g.lineTo(W / 2 + 214, 86); g.stroke();
+    g.strokeStyle = '#9fb0cc'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#1b2742'; g.beginPath(); g.arc(W / 2 + 200, 80, 2.5, 0, TAU); g.fill();
     // sword rack (left) and practice dummy (right)
     g.fillStyle = '#4a3a2c'; g.fillRect(30, 300, 90, 8); g.fillRect(36, 300, 6, 86); g.fillRect(108, 300, 6, 86);
     g.strokeStyle = '#d7e0ef'; g.lineWidth = 3;
@@ -530,10 +532,17 @@
   /* ---------------------------------------------------------------
      Scoring and end-of-level triggers
   --------------------------------------------------------------- */
+  function burstCrowdFlashes(n) {
+    if (G.levelIdx < 1 || reducedFx) return;
+    for (let i = 0; i < n; i++) {
+      flashes.push({ x: rnd(50, W - 50), y: rnd(95, 290), life: rnd(0.14, 0.24) });
+    }
+  }
   function addScore(n) {
     L.score += n;
     if (L.score >= cfg.target && !G.pending) {
       G.pending = { type: 'win', t: 1.1 };
+      burstCrowdFlashes(10);
       fltCenter('MATCH POINT!', '#9be3ff');
       beep(880, 0.3, 'triangle', 0.06, 400);
     }
@@ -734,8 +743,13 @@
     sparks(sx, ZONE_Y[o.dir], perfect ? '#ffffff' : DIR_COL[o.dir], perfect ? 40 : 22);
     fltPlayer(perfect ? 'PERFECT PARRY +' + pts : 'BLOCK +' + pts, perfect ? '#ffffff' : DIR_COL[o.dir]);
     addShake(perfect ? 6 : 3);
-    if (perfect && !reducedFx) G.hitstop = 0.045;
-    if (perfect) sfx.parry(); else sfx.block();
+    if (perfect) {
+      if (!reducedFx) G.hitstop = 0.045;
+      burstCrowdFlashes(5);
+      sfx.parry();
+    } else {
+      sfx.block();
+    }
   }
 
   function onPlayerHit(wasBlocking) {
@@ -902,6 +916,7 @@
 
     L.slowT = Math.max(0, L.slowT - dt);
     L.surgeT = Math.max(0, L.surgeT - dt);
+    L.startBanner = Math.max(0, L.startBanner - dt);
     switches.forEach((s) => { s.cool = Math.max(0, s.cool - dt); });
 
     if (cfg.strobe && !reducedFx) {
@@ -1201,6 +1216,35 @@
     }
   }
 
+  function drawTrainingClock() {
+    const cx = W / 2 + 200, cy = 80;
+    const elapsed = L ? Math.max(0, cfg.time - L.time) : G.clock;
+    const secAng = (elapsed / 60) * TAU - Math.PI / 2;
+    const minAng = (elapsed / 3600) * TAU - Math.PI / 2;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#1b2742';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(minAng) * 14, cy + Math.sin(minAng) * 14); ctx.stroke();
+    ctx.strokeStyle = '#2fa8ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(secAng) * 20, cy + Math.sin(secAng) * 20); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawArenaFlashes() {
+    if (!flashes.length || reducedFx) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    flashes.forEach((f) => {
+      const a = clamp(f.life / 0.2, 0, 1);
+      const gr = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 18);
+      gr.addColorStop(0, 'rgba(255,255,255,' + a + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(f.x, f.y, 18, 0, TAU); ctx.fill();
+    });
+    ctx.restore();
+  }
+
   function drawChampDynamic() {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -1213,12 +1257,6 @@
       ctx.fillStyle = gr;
       ctx.beginPath(); ctx.moveTo(sx - 8, 0); ctx.lineTo(sx + 8, 0); ctx.lineTo(tx + 95, 440); ctx.lineTo(tx - 95, 440); ctx.closePath(); ctx.fill();
     }
-    flashes.forEach((f) => {
-      const a = f.life / 0.14;
-      const gr = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 16);
-      gr.addColorStop(0, 'rgba(255,255,255,' + a + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(f.x, f.y, 16, 0, TAU); ctx.fill();
-    });
     ctx.restore();
   }
 
@@ -1264,7 +1302,9 @@
     ctx.save();
     if (G.shake > 0.3) ctx.translate((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake);
     ctx.drawImage(bg, 0, 0);
+    if (G.levelIdx === 0) drawTrainingClock();
     if (G.levelIdx === 2) drawChampDynamic();
+    drawArenaFlashes();
     drawPads();
     drawTrails();
     drawFencer(opp, 'opp');
@@ -1280,6 +1320,15 @@
     drawParticles();
     ctx.restore();
     drawFloats();
+    if (G.state === 'playing' && !G.pending && L && L.startBanner > 0) {
+      const alpha = Math.min(1, L.startBanner / 0.45);
+      const phrase = L.startBanner > 0.65 ? 'EN GARDE!' : 'FENCE!';
+      const col = L.startBanner > 0.65 ? '#bfe6ff' : '#6dffb0';
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      drawText(phrase, W / 2, 132, 34, col);
+      ctx.restore();
+    }
     if (G.pending && G.state === 'playing') {
       const isWin = G.pending.type === 'win';
       const label = isWin ? (G.levelIdx === 2 ? 'CHAMPION!' : 'MATCH WON!') : 'DEFEAT';
