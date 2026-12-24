@@ -874,6 +874,13 @@
 
     if (G.pending) {
       G.pending.t -= dt;
+      const slowDt = dt * 0.28;
+      player.flash = Math.max(0, player.flash - slowDt);
+      opp.flash = Math.max(0, opp.flash - slowDt);
+      const pTarget = (player.state === 'attack' && player.atkT >= 0.1 && player.atkT < 0.32) ? cfg.playerLunge : 0;
+      player.lungeVis += (pTarget - player.lungeVis) * Math.min(1, slowDt * 12);
+      const oTarget = opp.state === 'strike' ? cfg.oppLunge : 0;
+      opp.lungeVis += (oTarget - opp.lungeVis) * Math.min(1, slowDt * 12);
       if (G.pending.t <= 0) {
         const pe = G.pending; G.pending = null;
         if (pe.type === 'win') finishWin(); else finishLose(pe.reason);
@@ -1264,6 +1271,19 @@
     drawParticles();
     ctx.restore();
     drawFloats();
+    if (G.pending && G.state === 'playing') {
+      const isWin = G.pending.type === 'win';
+      const label = isWin ? (G.levelIdx === 2 ? 'CHAMPION!' : 'MATCH WON!') : 'DEFEAT';
+      const accent = isWin ? (G.levelIdx === 2 ? '#ffe27a' : '#6dffb0') : '#ff5a6e';
+      ctx.save();
+      ctx.fillStyle = 'rgba(4,8,20,0.68)';
+      ctx.fillRect(0, H / 2 - 48, W, 96);
+      ctx.fillStyle = accent;
+      ctx.fillRect(0, H / 2 - 48, W, 3);
+      ctx.fillRect(0, H / 2 + 45, W, 3);
+      drawText(label, W / 2, H / 2 + 12, 46, accent);
+      ctx.restore();
+    }
     if (G.state === 'playing') {
       drawText(cfg.arena.toUpperCase(), 16, 26, 13, 'rgba(201,211,227,0.75)', 'left');
     }
