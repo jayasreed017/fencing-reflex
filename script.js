@@ -191,7 +191,7 @@
   --------------------------------------------------------------- */
   const G = {
     state: 'menu', levelIdx: 0, clock: 0, shake: 0,
-    unlocked: 1, best: 0, bank: [0, 0, 0],
+    unlocked: 1, best: 0, bank: [0, 0, 0], levelBest: [0, 0, 0],
     pending: null, strobe: 0, strobeCd: 8
   };
   let cfg = LEVELS[0];
@@ -204,6 +204,10 @@
     try {
       G.unlocked = clamp(parseInt(localStorage.getItem('fr_unlocked') || '1', 10) || 1, 1, 3);
       G.best = parseInt(localStorage.getItem('fr_best') || '0', 10) || 0;
+      const savedBest = JSON.parse(localStorage.getItem('fr_lvl_best') || '[0,0,0]');
+      if (Array.isArray(savedBest) && savedBest.length === 3) {
+        G.levelBest = savedBest.map((n) => Math.max(0, parseInt(n, 10) || 0));
+      }
       muted = localStorage.getItem('fr_muted') === '1';
     } catch (e) { /* storage blocked */ }
   }
@@ -211,6 +215,7 @@
     try {
       localStorage.setItem('fr_unlocked', String(G.unlocked));
       localStorage.setItem('fr_best', String(G.best));
+      localStorage.setItem('fr_lvl_best', JSON.stringify(G.levelBest));
     } catch (e) { /* storage blocked */ }
   }
   function savePrefs() {
@@ -1244,7 +1249,18 @@
   function refreshMenu() {
     document.querySelectorAll('.lvl-btn').forEach((b) => {
       const i = parseInt(b.getAttribute('data-level'), 10);
-      b.disabled = i + 1 > G.unlocked;
+      const locked = i + 1 > G.unlocked;
+      b.disabled = locked;
+      b.classList.toggle('locked', locked);
+      const meta = $('lvlMeta' + i);
+      if (locked) {
+        const hint = 'Locked — clear Level ' + i;
+        b.setAttribute('title', hint);
+        if (meta) meta.textContent = '\uD83D\uDD12 Clear L' + i;
+      } else {
+        b.removeAttribute('title');
+        if (meta) meta.textContent = G.levelBest[i] > 0 ? 'Best: ' + G.levelBest[i] : 'Unlocked';
+      }
     });
     setText('bestScore', G.best);
   }
@@ -1313,6 +1329,7 @@
     const hpBonus = Math.max(0, Math.floor(player.hp));
     const gained = L.score + timeBonus + hpBonus;
     G.bank[G.levelIdx] = gained;
+    if (gained > G.levelBest[G.levelIdx]) G.levelBest[G.levelIdx] = gained;
     const total = bankSum();
     G.unlocked = Math.max(G.unlocked, Math.min(3, G.levelIdx + 2));
     if (total > G.best) G.best = total;

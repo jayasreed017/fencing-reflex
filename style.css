@@ -219,8 +219,10 @@ html, body {
 .brief li { margin-bottom: 3px; }
 
 .lvl-select { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
-.lvl-btn { display: flex; flex-direction: column; padding: 8px 14px; font-size: 14px; }
+.lvl-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 14px; font-size: 14px; min-width: 150px; }
 .lvl-btn small { color: var(--silver-dim); font-weight: 400; font-size: 11px; }
+.lvl-meta { font-size: 11px; color: var(--blue); font-weight: 700; margin-top: 2px; }
+.lvl-btn.locked .lvl-meta { color: var(--silver-dim); font-weight: 500; }
 
 .stats { margin: 10px auto; border-collapse: collapse; min-width: 300px; font-size: 15px; }
 .stats td { padding: 5px 14px; border-bottom: 1px solid rgba(201, 211, 227, 0.15); }
