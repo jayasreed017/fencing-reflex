@@ -272,7 +272,8 @@
     G.strobeCd = 6 + Math.random() * 5;
     L = {
       score: 0, opp: 0, time: cfg.time, blocks: 0, perfects: 0, hits: 0,
-      slowT: 0, surgeT: 0, bonusSpecial: false, msgCd: 0
+      slowT: 0, surgeT: 0, bonusSpecial: false, msgCd: 0,
+      pHpTrail: 100, oHpTrail: 100
     };
     player = {
       x: 330, face: 1, state: 'idle', t: 0, dir: 'mid', atkT: 0, resolved: false,
@@ -888,6 +889,10 @@
     updatePlayer(dt);
     updateOpp(dt);
     clampPositions();
+    const pHpPct = Math.max(0, player.hp);
+    const oHpPct = (1 - Math.min(1, L.score / cfg.target)) * 100;
+    L.pHpTrail = L.pHpTrail > pHpPct ? Math.max(pHpPct, L.pHpTrail - dt * 26) : pHpPct;
+    L.oHpTrail = L.oHpTrail > oHpPct ? Math.max(oHpPct, L.oHpTrail - dt * 26) : oHpPct;
   }
 
   /* ---------------------------------------------------------------
@@ -1206,8 +1211,13 @@
   function updateHUD() {
     if (!L || !player) return;
     setW('pHp', player.hp);
+    setW('pHpTrail', L.pHpTrail);
     setW('pSt', player.stamina / cfg.staminaMax * 100);
-    setW('oHp', (1 - Math.min(1, L.score / cfg.target)) * 100);
+    const stBar = $('pStBar');
+    if (stBar) stBar.classList.toggle('low', player.stamina < cfg.atkCost || (cfg.blkCost > 0 && player.stamina < cfg.blkCost));
+    const oPct = (1 - Math.min(1, L.score / cfg.target)) * 100;
+    setW('oHp', oPct);
+    setW('oHpTrail', L.oHpTrail);
     setW('prog', Math.min(1, L.score / cfg.target) * 100);
     setText('pScore', L.score);
     setText('oScore', L.opp);
