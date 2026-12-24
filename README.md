@@ -12,65 +12,72 @@ The game features three levels with increasing difficulty, introducing faster op
 
 ## ✨ Features
 
-- Three playable levels with increasing difficulty.
-- AI-controlled fencing opponents.
-- Smooth forward and backward movement.
-- Simple attack and defence controls.
-- Health and stamina management.
-- Score tracking and match timer.
-- Environmental switches in advanced levels.
-- Attack warning indicators.
-- Pause, restart, and resume options.
-- Modern sports-themed user interface.
-- Win, lose, and championship victory screens.
-- Responsive game layout.
+- Three playable levels with increasing difficulty and distinct arenas.
+- AI-controlled fencing opponents with telegraph indicators, combos, counter-AI, and feints.
+- High, middle, and low attack and block lines with distance-based footwork.
+- Health, stamina management, and limited special guards.
+- Perfect parry and block bonuses that open the opponent for counterattacks.
+- Environmental floor switches (**A: Slow Lights**, **B: Power Surge**) in Levels 2 and 3.
+- Persistent level unlocks and best score via `localStorage`.
+- Pause, restart, resume, and sound mute controls.
+- Menu, level intro, level complete, game over, paused, and championship victory screens.
+- Responsive sports-themed user interface with keyboard focus indicators.
 
 ## 🕹️ Keyboard Controls
 
 | Key | Action |
 |---|---|
-| A / ← | Move Backward |
-| D / → | Move Forward |
-| J | Attack |
-| K | Defend / Block |
-| E | Activate Environmental Switch |
-| SPACE | Special Defence |
-| ESC | Pause / Resume |
+| `W` / `↑` | Move Forward |
+| `S` / `↓` | Move Backward |
+| `A` | High Block |
+| `D` | Middle Block |
+| `F` | Low Block |
+| `J` | High Attack |
+| `K` | Middle Attack |
+| `L` | Low Attack |
+| `E` | Activate Environmental Switch (when standing on a pad) |
+| `Space` | Special Guard |
+| `Esc` | Pause / Resume |
+| `Enter` | Start / Begin / Next / Retry / Resume |
 
-**Tip:** Use movement to maintain distance, defend against incoming attacks, and attack when your opponent is vulnerable.
+**Tip:** Watch the glowing telegraph ring to match the incoming line (`A`/`D`/`F`). A blocked attack or whiffed lunge leaves the opponent **OPEN** at the green marker—step into range and counterattack with the matching key (`J`/`K`/`L`).
 
 ## 🏆 Game Levels
 
-### Level 1 – Beginner's Duel
-- Learn basic fencing movements.
-- Practise attacking and defending.
-- Face a slower AI opponent.
-- Understand attack warnings and counterattacks.
+### Level 1 – Beginner's Duel (Easy)
+- **Arena:** Training Hall | **Target:** 60 points | **Time:** 2:00
+- Learn footwork, blocking, and counterattacks against a slower AI (`1.05s` telegraph).
+- Single attacks only with on-screen hints and a green `NOW!` timing cue.
+- Generous stamina (`100`, `35/s` regen, free blocks) and `3` special guards.
+- Glancing hits still award `5` points if you attack the wrong zone on an opening.
 
-### Level 2 – Tactical Duel
-- Face a faster opponent.
-- Activate environmental switches.
-- Manage limited stamina.
-- Use strategic attacks and defence.
+### Level 2 – Tactical Duel (Medium)
+- **Arena:** Professional Arena | **Target:** 80 points | **Time:** 1:55
+- Faster opponent with two-strike combinations and counter-AI (`0.8s` telegraph).
+- Limited stamina (`90`, `14/s` regen; attacks cost `14`, blocks cost `6`) and `3` special guards.
+- Introduces environmental floor pads (`12s` cooldown):
+  - **Pad A – Slow Lights:** Dims the arena and slows the opponent for `6s`.
+  - **Pad B – Power Surge:** Refills stamina, boosts regen for `5s`, and grants `+1` bonus special guard (once per match).
+- Glancing hits award `3` points.
 
-### Level 3 – Championship Duel
-- Compete against an advanced AI opponent.
-- Face faster and unpredictable attacks.
-- Handle feints and attack combinations.
-- Manage limited resources.
-- Win the final championship match.
+### Level 3 – Championship Duel (Hard)
+- **Arena:** Championship Arena | **Target:** 100 points | **Time:** 1:50
+- Fastest AI with three-strike combinations, `35%` feints (indicator swaps lines mid-telegraph), and arena strobe flashes (`0.62s` telegraph).
+- Strict stamina (`70`, `10/s` regen; attacks cost `16`, blocks cost `8`) and `2` special guards.
+- Environmental pads recharge every `16s` (Slow Lights lasts `4s`).
+- Hints are turned off, and hitting the wrong zone on an opening is deflected (no glancing points) and leaves you stunned.
 
 ## 🛠️ Technologies Used
 
 - **HTML5** – Game structure and Canvas.
-- **CSS3** – Styling and user interface.
-- **JavaScript** – Game logic, animations, controls, and AI.
-- **HTML5 Canvas** – 2D game rendering.
+- **CSS3** – Styling, responsive layout, and user interface.
+- **JavaScript (ES6+)** – Game logic, animations, AI, Web Audio synthesis, and controls.
+- **HTML5 Canvas** – 2D arena, fencer, and effect rendering.
 
 ## 📁 Project Structure
 
 ```text
-Fencing-Reflex/
+fencing-reflex/
 │
 ├── index.html
 ├── style.css
@@ -82,24 +89,24 @@ Fencing-Reflex/
 
 1. Download or clone this repository.
 2. Open the project folder in Visual Studio Code.
-3. Make sure all three files are in the same folder.
+3. Make sure all files are in the same folder.
 4. Open `index.html`.
 5. Right-click and select **Open with Live Server**.
 
-You can also open `index.html` directly in a modern web browser if the project does not require a local server.
+You can also open `index.html` directly in a modern web browser since the game has no external dependencies or build step.
 
 ## 🌐 Run Locally Using Git
 
 Clone the repository:
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/Fencing-Reflex.git
+git clone https://github.com/jayasreed017/fencing-reflex.git
 ```
 
 Move into the project directory:
 
 ```bash
-cd Fencing-Reflex
+cd fencing-reflex
 ```
 
 Open the folder in Visual Studio Code:
